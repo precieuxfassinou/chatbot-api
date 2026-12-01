@@ -45,6 +45,7 @@ async function register(req, res) {
         res.status(201).json({ accessToken });
 
     } catch (error) {
+        console.error('auth erreur:', error.message);
         if (error.code === '23505') {
             return res.status(409).json({ error: 'Email déjà utilisé' });
         }
@@ -86,6 +87,7 @@ async function login(req, res) {
         res.status(200).json({ accessToken });
 
     } catch (error) {
+        console.error('auth erreur:', error.message);
         if (error.code === '23505') {
             return res.status(409).json({ error: 'Email ou mot de passe incorrect' });
         }
@@ -165,6 +167,7 @@ async function setupAdmin(req, res) {
         res.status(201).json({ message: 'Admin créé', user: result.rows[0] });
 
     } catch (error) {
+        console.error('auth erreur:', error.message);
         if (error.code === '23505') {
             return res.status(409).json({ error: 'Email déjà utilisé' });
         }
