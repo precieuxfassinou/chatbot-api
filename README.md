@@ -4,7 +4,9 @@
 
 **[🚀 Démo live](https://chatbot-api-wine.vercel.app)**
 
-> Compte démo : `demo@stella.com` / `Demo1234`
+> Compte démo (utilisateur standard, sans accès admin) : `demo@stella.com` / `Demo1234`
+>
+> API : https://chatbot-api-server-sooty.vercel.app
 
 ---
 
@@ -22,7 +24,7 @@
 - **Chat IA temps réel** via WebSockets (Socket.io) — zéro rechargement de page
 - **NLP hybride** — détection d'intention (rule-based) + analyse de sentiment + fallback Gemini
 - **Historique des conversations** — sidebar repliable, navigation entre sessions passées
-- **Timeout d'inactivité** — nouvelle conversation créée automatiquement après 3 min (dev) / 48h (prod), avec notification toast
+- **Timeout d'inactivité** — nouvelle conversation après 3 min (dev) / 48h (prod) d'inactivité, avec notification toast. En local un scanner vérifie toutes les 30 s ; sur Vercel la bascule se fait au message suivant
 - **Auth JWT** — access token (15 min) + refresh token (7 j) en cookie httpOnly
 - **Dashboard admin** — statistiques globales, gestion des utilisateurs, top intentions
 - **Route setup sécurisée** — création du premier admin via secret d'environnement, désactivée automatiquement ensuite
@@ -59,8 +61,13 @@
 │   │   ├── chat.js
 │   │   └── admin.js
 │   ├── config/
-│   │   └── db.js          # pool PostgreSQL
-│   └── index.js           # Express + Socket.io + scanner inactivité
+│   │   ├── db.js          # pool PostgreSQL
+│   │   └── migration.js   # création des tables (idempotente, avec retry)
+│   ├── tests/             # Jest + Supertest (Gemini mocké)
+│   ├── api/
+│   │   └── server.js      # point d'entrée Vercel Function
+│   ├── vercel.json        # toutes les routes → api/server.js
+│   └── index.js           # Express + Socket.io + scanner inactivité (local)
 │
 └── client/
     └── src/
@@ -149,6 +156,14 @@ curl -X POST http://localhost:3000/auth/setup \
   }'
 ```
 
+Sous Windows PowerShell (`curl` y est un alias d'`Invoke-WebRequest`) :
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "http://localhost:3000/auth/setup" -ContentType "application/json" -Body '{"secret":"your_setup_secret","email":"admin@example.com","password":"password","firstname":"Admin","lastname":"Stella"}'
+```
+
+Une fois un admin créé, la route répond `409` : elle ne peut plus servir.
+
 ### Déploiement Vercel
 
 Deux projets Vercel sur le même repo :
@@ -163,7 +178,7 @@ Sur Vercel, une connexion WebSocket est fermée à la durée max de la fonction 
 ## Ce que je ferais différemment
 
 - **Architecture SOLID dès le départ** — `controllers/chat.js` concentre trop de responsabilités (NLP, accès DB, logique métier). Une séparation en couches services/repositories aurait rendu le code plus maintenable.
-- **Tests unitaires** — aucun test n'a été écrit pendant le développement. Jest + Supertest sur les routes critiques (auth, chat) auraient évité plusieurs régressions.
+- **Tests dès le départ** — les tests (Jest + Supertest sur auth et chat) n'ont été ajoutés qu'après coup. Écrits pendant le développement, ils auraient évité plusieurs régressions.
 - **Multi-tenancy** — le projet est conçu pour un seul utilisateur à la fois. Une vraie architecture SaaS nécessiterait une table `organizations` et une isolation des données par tenant.
 - **Variables d'environnement typées** — pas de validation des variables au démarrage. Un schéma Zod sur le `.env` aurait évité des erreurs silencieuses en production.
 
