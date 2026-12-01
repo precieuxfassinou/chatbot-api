@@ -36,10 +36,10 @@
 |--------|-------------|
 | Frontend | React, React Router, Socket.io-client |
 | Backend | Node.js, Express.js, Socket.io |
-| Base de données | PostgreSQL (Railway) |
+| Base de données | PostgreSQL (Neon) |
 | IA | Google Gemini 2.5 Flash (avec fallback 3.5 Flash-Lite / 2.5 Flash-Lite) |
 | Auth | JWT (access + refresh), bcrypt |
-| Déploiement | Railway (backend + DB), Vercel (frontend) |
+| Déploiement | Vercel (frontend + backend en Vercel Function avec WebSockets), Neon (DB) |
 
 ---
 
@@ -148,6 +148,15 @@ curl -X POST http://localhost:3000/auth/setup \
     "lastname": "Stella"
   }'
 ```
+
+### Déploiement Vercel
+
+Deux projets Vercel sur le même repo :
+
+- **Frontend** — Root Directory `client`, variable `VITE_API_URL` = URL du backend.
+- **Backend** — Root Directory `server`. `api/server.js` exporte le serveur HTTP (Express + Socket.io) et `vercel.json` y redirige toutes les routes. La migration est lancée au démarrage à froid. Variables : `DATABASE_URL`, `NODE_ENV=production`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `GEMINI_API_KEY`, `SETUP_SECRET`, `CORS_ORIGIN`.
+
+Sur Vercel, une connexion WebSocket est fermée à la durée max de la fonction ; le client Socket.io se reconnecte automatiquement.
 
 ---
 

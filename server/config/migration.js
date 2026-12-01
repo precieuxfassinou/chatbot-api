@@ -36,4 +36,8 @@ ALTER TABLE conversations ADD COLUMN IF NOT EXISTS last_activity TIMESTAMP DEFAU
     }
 }
 
-migrate();
+if (require.main === module) {
+    migrate().then(() => pool.end());
+}
+
+module.exports = migrate;

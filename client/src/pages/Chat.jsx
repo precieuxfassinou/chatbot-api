@@ -64,7 +64,10 @@ function Chat() {
   useEffect(() => {
     if (!token) return;
 
-    const socket = io(API_URL, { auth: { token } });
+    const socket = io(API_URL, {
+      auth: { token },
+      transports: ["websocket"], // requis sur Vercel (pas de long-polling)
+    });
     socketRef.current = socket;
 
     socket.on("connect_error", async (err) => {
