@@ -18,10 +18,14 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 
+const ALLOWED_ORIGINS = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim())
+  : ['http://localhost:5173', 'https://chatbot-api-wine.vercel.app'];
+
 const httpServer = createServer(app);
 const io = new Server(httpServer, {
   cors: {
-    origin: ['http://localhost:5173', 'https://chatbot-api-wine.vercel.app'],
+    origin: ALLOWED_ORIGINS,
     credentials: true
   }
 });
@@ -45,8 +49,9 @@ io.on('connection', (socket) => {
 
   socket.on('message', async (data) => {
     try {
-      const { message } = data;
+      const message = data?.message;
       const userId = socket.userId;
+      if (!message || !message.trim()) return;
 
       const { conversation, isNew } = await getOrCreateConversation(userId);
 
@@ -124,11 +129,9 @@ async function scanInactiveConversations() {
   }
 }
 
-setInterval(scanInactiveConversations, SCAN_INTERVAL_MS);
-
 // Middleware
 app.use(cors({
-  origin: ['http://localhost:5173', 'https://chatbot-api-wine.vercel.app'],
+  origin: ALLOWED_ORIGINS,
   credentials: true
 }));
 
@@ -151,6 +154,7 @@ app.use((err, req, res, next) => {
 
 // Start server
 if (require.main === module) {
+  setInterval(scanInactiveConversations, SCAN_INTERVAL_MS);
   httpServer.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
   });

@@ -38,7 +38,7 @@ export default function Register() {
       }
 
       localStorage.setItem('token', data.accessToken);
-      navigate("/login");
+      navigate("/chat");
     } catch (err) {
       setError(err.message);
     }

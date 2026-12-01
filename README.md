@@ -37,7 +37,7 @@
 | Frontend | React, React Router, Socket.io-client |
 | Backend | Node.js, Express.js, Socket.io |
 | Base de données | PostgreSQL (Railway) |
-| IA | Google Gemini 2.5 Flash (avec fallback 2.0 Flash / Flash Lite) |
+| IA | Google Gemini 2.5 Flash (avec fallback 3.5 Flash-Lite / 2.5 Flash-Lite) |
 | Auth | JWT (access + refresh), bcrypt |
 | Déploiement | Railway (backend + DB), Vercel (frontend) |
 
@@ -46,7 +46,7 @@
 ## Architecture
 
 ```
-├── backend/
+├── server/
 │   ├── controllers/
 │   │   ├── auth.js        # register, login, logout, refresh, setup admin
 │   │   ├── chat.js        # handleChat, getHistory, NLP, Gemini
@@ -62,7 +62,7 @@
 │   │   └── db.js          # pool PostgreSQL
 │   └── index.js           # Express + Socket.io + scanner inactivité
 │
-└── frontend/
+└── client/
     └── src/
         ├── pages/
         │   ├── Chat.jsx       # interface chat + sidebar historique
@@ -97,7 +97,7 @@ messages
 ### Backend
 
 ```bash
-cd backend
+cd server
 npm install
 ```
 
@@ -111,19 +111,29 @@ JWT_ACCESS_SECRET=your_access_secret
 JWT_REFRESH_SECRET=your_refresh_secret
 GEMINI_API_KEY=your_gemini_key
 SETUP_SECRET=your_setup_secret
+CORS_ORIGIN=http://localhost:5173
 ```
 
 ```bash
+npm run migrate
 npm run dev
+```
+
+Tests (Gemini mocké, base PostgreSQL requise) :
+
+```bash
+npm test
 ```
 
 ### Frontend
 
 ```bash
-cd frontend
+cd client
 npm install
 npm run dev
 ```
+
+Par défaut le front appelle l'API de prod. En local, créer `client/.env.local` avec `VITE_API_URL=http://localhost:3000`.
 
 ### Créer le premier admin
 

@@ -2,6 +2,15 @@ const pool = require('../config/db');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 
+// Front (Vercel) et API (Railway) sont sur des domaines différents :
+// en prod le cookie doit être SameSite=None + Secure pour être envoyé.
+const isProd = process.env.NODE_ENV === 'production';
+const cookieOptions = {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
+};
+
 
 async function register(req, res) {
 
@@ -29,7 +38,7 @@ async function register(req, res) {
         );
 
         res.cookie('refreshToken', refreshToken, {
-            httpOnly: true,
+            ...cookieOptions,
             maxAge: 7 * 24 * 60 * 60 * 1000
         });
 
@@ -71,7 +80,7 @@ async function login(req, res) {
             { expiresIn: '7d' }
         );
         res.cookie('refreshToken', refreshToken, {
-            httpOnly: true,
+            ...cookieOptions,
             maxAge: 7 * 24 * 60 * 60 * 1000
         });
         res.status(200).json({ accessToken });
@@ -109,7 +118,7 @@ async function refreshToken(req, res) {
 }
 
 async function logout(req, res) {
-    res.clearCookie('refreshToken');
+    res.clearCookie('refreshToken', cookieOptions);
     res.status(200).json({ message: 'Déconnecté avec succès' });
 }
 

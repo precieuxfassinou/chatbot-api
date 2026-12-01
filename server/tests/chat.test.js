@@ -1,5 +1,16 @@
+// Gemini mocké : les tests ne dépendent ni du réseau ni d'une vraie clé API
+jest.mock('@google/generative-ai', () => ({
+    GoogleGenerativeAI: jest.fn().mockImplementation(() => ({
+        getGenerativeModel: () => ({
+            generateContent: async () => ({
+                response: { text: () => '{"intention": "salutation", "felling": "neutre"}' }
+            })
+        })
+    }))
+}));
+
 const request = require('supertest');
-const app = require('../index');
+const { app } = require('../index');
 const pool = require('../config/db');
 
 let token;

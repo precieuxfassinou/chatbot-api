@@ -67,31 +67,37 @@ function Chat() {
     const socket = io(API_URL, { auth: { token } });
     socketRef.current = socket;
 
-    socket.on("connect_error", (err) => {
+    socket.on("connect_error", async (err) => {
       console.error("Socket connect error:", err.message);
       if (
         err.message === "Token invalide" ||
         err.message === "Token manquant"
       ) {
-        logout();
+        // Access token expiré (15 min) : on tente un refresh avant de déconnecter
+        const refreshResponse = await fetch(`${API_URL}/auth/refresh`, {
+          method: "POST",
+          credentials: "include",
+        });
+        if (refreshResponse.ok) {
+          const data = await refreshResponse.json();
+          localStorage.setItem("token", data.accessToken);
+          socket.auth = { token: data.accessToken };
+          socket.connect();
+        } else {
+          logout();
+        }
       }
     });
 
-    socket.on("response", (data) => {
-      // Ajouter la réponse bot à la conv active uniquement
-      setConversations((prev) =>
-        prev.map((conv) =>
-          conv.status === "active"
-            ? {
-                ...conv,
-                messages: [
-                  ...conv.messages,
-                  { sender: "bot", content: data.response },
-                ],
-              }
-            : conv
-        )
-      );
+    socket.on("response", () => {
+      // Le serveur a enregistré le message user + la réponse bot :
+      // on resynchronise (gère aussi le 1er message d'une nouvelle conversation)
+      fetchHistory();
+    });
+
+    socket.on("error", (data) => {
+      setToast(data?.message || "Erreur serveur");
+      setTimeout(() => setToast(null), 4000);
     });
 
     socket.on("conversation:created", async (data) => {
@@ -107,6 +113,7 @@ function Chat() {
 
     return () => {
       socket.off("response");
+      socket.off("error");
       socket.off("conversation:created");
       socket.off("connect_error");
       socket.disconnect();

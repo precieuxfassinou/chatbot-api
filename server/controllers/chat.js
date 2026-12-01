@@ -7,8 +7,12 @@ const { GoogleGenerativeAI } = require("@google/generative-ai");
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 
+const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
+const DEFAULT_ANALYSIS = { intention: 'autre', felling: 'neutre' };
+const ERROR_RESPONSE = "Désolée, je rencontre un problème technique. Pouvez-vous réessayer dans un instant ?";
+
 async function generateWithFallback(prompt, contents = null) {
-    const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite'];
+    const models = GEMINI_MODELS;
     for (const modelName of models) {
         try {
             const model = genAI.getGenerativeModel({
@@ -20,8 +24,8 @@ async function generateWithFallback(prompt, contents = null) {
                 : await model.generateContent(prompt);
             return result.response.text();
         } catch (error) {
-            if (error.message.includes('503') && modelName !== models[models.length - 1]) {
-                console.log(`${modelName} indisponible, tentative avec le modèle suivant...`);
+            if (modelName !== models[models.length - 1]) {
+                console.log(`${modelName} indisponible (${error.message}), tentative avec le modèle suivant...`);
                 continue;
             }
             throw error;
@@ -32,9 +36,15 @@ async function generateWithFallback(prompt, contents = null) {
 async function analyzeMessage(message) {
 
     const prompt = `Analyse ce message et retourne UNIQUEMENT un JSON sans markdown avec ce format exact : {"intention": "...", "felling": "..."} Les intentions possibles : salutation, suivi_commande, paiement, remboursement, livraison, autre Les sentiments possibles : positif, neutre, negatif Message : ${message}`;
-    const text = await generateWithFallback(prompt);
-    const { intention, felling } = JSON.parse(text);
-    return { intention, felling }
+    try {
+        const text = await generateWithFallback(prompt);
+        const json = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
+        const { intention, felling } = JSON.parse(json);
+        return { intention: intention || DEFAULT_ANALYSIS.intention, felling: felling || DEFAULT_ANALYSIS.felling };
+    } catch (error) {
+        console.error('analyzeMessage erreur:', error.message);
+        return { ...DEFAULT_ANALYSIS };
+    }
 
 }
 async function getResponse(message, analysis, history = []) {
@@ -52,8 +62,17 @@ async function getResponse(message, analysis, history = []) {
     const prompt = "Ton nom est Stella. Tu es une assistante support client pour une entreprise e-commerce. Tu réponds toujours en français. Tu aides les clients avec leurs commandes, paiements, remboursements et livraisons. Tu es poli, concis et professionnel. Ne te présente pas à chaque message si tu l'as déjà fait.";
     let response = "";
 
+    const askGemini = async () => {
+        try {
+            return await generateWithFallback(prompt, contents);
+        } catch (error) {
+            console.error('getResponse erreur:', error.message);
+            return ERROR_RESPONSE;
+        }
+    };
+
     if (analysis.felling === "negatif") {
-        return await generateWithFallback(prompt, contents);
+        return await askGemini();
     }
 
     else {
@@ -68,7 +87,7 @@ async function getResponse(message, analysis, history = []) {
         } else if (analysis.intention === "livraison") {
             response = "La livraison prend entre 2 et 5 jours ouvrables selon votre zone.";
         } else {
-            return await generateWithFallback(prompt, contents);
+            return await askGemini();
         }
     }
     return response;
@@ -144,11 +163,12 @@ async function getOrCreateConversation(userId) {
 async function handleChat(req, res) {
     const { message } = req.body;
     const userId = req.user.id;
-    const { conversation } = await getOrCreateConversation(userId); // ← destructuration pour récupérer juste la conversation, pas le flag isNew
 
-    if (!message) {
+    if (!message || !message.trim()) {
         return res.status(400).json({ error: "Message vide" });
     }
+
+    const { conversation } = await getOrCreateConversation(userId); // ← destructuration pour récupérer juste la conversation, pas le flag isNew
 
     const analysis = await analyzeMessage(message);
     const response = await getResponse(message, analysis);
