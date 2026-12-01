@@ -1,7 +1,21 @@
 const pool = require('./db');
 
 async function migrate() {
-    try {
+    // La base Neon peut etre en veille : la 1re connexion peut echouer pendant son reveil
+    for (let attempt = 1; attempt <= 5; attempt++) {
+        try {
+            await runMigration();
+            return true;
+        } catch (error) {
+            console.error(`Migration tentative ${attempt}/5 echouee:`, error.message);
+            if (attempt < 5) await new Promise((r) => setTimeout(r, attempt * 1500));
+        }
+    }
+    console.error('Migration failed apres 5 tentatives');
+    return false;
+}
+
+async function runMigration() {
         await pool.query(`
             CREATE TABLE IF NOT EXISTS users (
             id SERIAL PRIMARY KEY,
@@ -31,9 +45,6 @@ async function migrate() {
             ALTER TABLE conversations ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'active';
 ALTER TABLE conversations ADD COLUMN IF NOT EXISTS last_activity TIMESTAMP DEFAULT NOW();        `);
         console.log('Migration completed successfully');
-    } catch (error) {
-        console.error('Migration failed:', error);
-    }
 }
 
 if (require.main === module) {
