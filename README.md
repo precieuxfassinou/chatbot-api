@@ -39,7 +39,7 @@
 | Frontend | React, React Router, Socket.io-client |
 | Backend | Node.js, Express.js, Socket.io |
 | Base de données | PostgreSQL (Neon) |
-| IA | Google Gemini 2.5 Flash (avec fallback 3.5 Flash-Lite / 2.5 Flash-Lite) |
+| IA | Google Gemini 3.5 Flash-Lite (avec fallback 3.8 Flash) |
 | Auth | JWT (access + refresh), bcrypt |
 | Déploiement | Vercel (frontend + backend en Vercel Function avec WebSockets), Neon (DB) |
 

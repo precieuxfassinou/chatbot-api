@@ -7,7 +7,8 @@ const { GoogleGenerativeAI } = require("@google/generative-ai");
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 
-const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
+// 2.5 Flash n'est plus ouvert aux nouvelles cles API (404) : modeles recommandes par Google pour les nouveaux projets
+const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
 const DEFAULT_ANALYSIS = { intention: 'autre', felling: 'neutre' };
 const ERROR_RESPONSE = "Désolée, je rencontre un problème technique. Pouvez-vous réessayer dans un instant ?";
 
