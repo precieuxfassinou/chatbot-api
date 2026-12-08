@@ -1,47 +1,49 @@
-# Stella — AI Customer Support Chatbot
+# Stella: AI customer support chatbot
 
-> Assistante virtuelle de support client propulsée par l'IA, avec historique des conversations, dashboard admin et notifications temps réel.
+*[Version française](README.fr.md)*
 
-**[🚀 Démo live](https://chatbot-api-wine.vercel.app)**
+> An AI-powered virtual assistant for customer support, with conversation history, an admin dashboard and real-time notifications.
 
-> Compte démo (utilisateur standard, sans accès admin) : `demo@stella.com` / `Demo1234`
+**[Live demo](https://chatbot-api-wine.vercel.app)**
+
+> Demo account (standard user, no admin access): `demo@stella.com` / `Demo1234`
 >
-> API : https://chatbot-api-server-sooty.vercel.app
+> API: https://chatbot-api-server-sooty.vercel.app
 
 ---
 
-## Aperçu
+## Preview
 
-![Page d'accueil](./screenshots/home.png)
-![Interface chat avec sidebar historique](./screenshots/chat.png)
-![Mode historique](./screenshots/history.png)
-![Dashboard admin](./screenshots/dashboard.png)
-
----
-
-## Fonctionnalités
-
-- **Chat IA temps réel** via WebSockets (Socket.io) — zéro rechargement de page
-- **NLP hybride** — détection d'intention (rule-based) + analyse de sentiment + fallback Gemini
-- **Historique des conversations** — sidebar repliable, navigation entre sessions passées
-- **Timeout d'inactivité** — nouvelle conversation après 3 min (dev) / 48h (prod) d'inactivité, avec notification toast. En local un scanner vérifie toutes les 30 s ; sur Vercel la bascule se fait au message suivant
-- **Auth JWT** — access token (15 min) + refresh token (7 j) en cookie httpOnly
-- **Dashboard admin** — statistiques globales, gestion des utilisateurs, top intentions
-- **Route setup sécurisée** — création du premier admin via secret d'environnement, désactivée automatiquement ensuite
-- **Fallback IA** — cascade automatique entre modèles Gemini si l'un est indisponible
+![Home page](./screenshots/home.png)
+![Chat interface with history sidebar](./screenshots/chat.png)
+![History mode](./screenshots/history.png)
+![Admin dashboard](./screenshots/dashboard.png)
 
 ---
 
-## Stack technique
+## Features
 
-| Couche | Technologie |
+- **Real-time AI chat** over WebSockets (Socket.io), with no page reload
+- **Hybrid NLP**: rule-based intent detection, sentiment analysis and a Gemini fallback
+- **Conversation history**: collapsible sidebar, navigation between past sessions
+- **Inactivity timeout**: a new conversation starts after 3 min (dev) or 48 h (prod) of inactivity, with a toast notification. Locally a scanner checks every 30 s; on Vercel the switch happens on the next message
+- **JWT auth**: access token (15 min) and refresh token (7 days) in an httpOnly cookie
+- **Admin dashboard**: global statistics, user management, top intents
+- **Secured setup route**: the first admin is created with an environment secret, and the route is disabled automatically afterwards
+- **AI fallback**: automatic cascade between Gemini models if one is unavailable
+
+---
+
+## Tech stack
+
+| Layer | Technology |
 |--------|-------------|
 | Frontend | React, React Router, Socket.io-client |
 | Backend | Node.js, Express.js, Socket.io |
-| Base de données | PostgreSQL (Neon) |
-| IA | Google Gemini 3.5 Flash-Lite (avec fallback 3.8 Flash) |
+| Database | PostgreSQL (Neon) |
+| AI | Google Gemini 3.5 Flash-Lite (with 3.8 Flash as fallback) |
 | Auth | JWT (access + refresh), bcrypt |
-| Déploiement | Vercel (frontend + backend en Vercel Function avec WebSockets), Neon (DB) |
+| Deployment | Vercel (frontend, and backend as a Vercel Function with WebSockets), Neon (DB) |
 
 ---
 
@@ -50,54 +52,54 @@
 ```
 ├── server/
 │   ├── controllers/
-│   │   ├── auth.js        # register, login, logout, refresh, setup admin
+│   │   ├── auth.js        # register, login, logout, refresh, admin setup
 │   │   ├── chat.js        # handleChat, getHistory, NLP, Gemini
-│   │   └── admin.js       # stats, users, top intentions
+│   │   └── admin.js       # stats, users, top intents
 │   ├── middleware/
-│   │   ├── auth.js        # vérification JWT
-│   │   └── admin.js       # vérification rôle admin
+│   │   ├── auth.js        # JWT check
+│   │   └── admin.js       # admin role check
 │   ├── routes/
 │   │   ├── auth.js
 │   │   ├── chat.js
 │   │   └── admin.js
 │   ├── config/
-│   │   ├── db.js          # pool PostgreSQL
-│   │   └── migration.js   # création des tables (idempotente, avec retry)
-│   ├── tests/             # Jest + Supertest (Gemini mocké)
+│   │   ├── db.js          # PostgreSQL pool
+│   │   └── migration.js   # table creation (idempotent, with retry)
+│   ├── tests/             # Jest + Supertest (Gemini mocked)
 │   ├── api/
-│   │   └── server.js      # point d'entrée Vercel Function
-│   ├── vercel.json        # toutes les routes → api/server.js
-│   └── index.js           # Express + Socket.io + scanner inactivité (local)
+│   │   └── server.js      # Vercel Function entry point
+│   ├── vercel.json        # sends every route to api/server.js
+│   └── index.js           # Express + Socket.io + inactivity scanner (local)
 │
 └── client/
     └── src/
         ├── pages/
-        │   ├── Chat.jsx       # interface chat + sidebar historique
+        │   ├── Chat.jsx       # chat interface + history sidebar
         │   ├── Dashboard.jsx  # admin dashboard
         │   ├── Login.jsx
         │   ├── Register.jsx
         │   └── Home.jsx
-        └── api.js             # apiFetch avec refresh token automatique
+        └── api.js             # apiFetch with automatic token refresh
 ```
 
-### Schéma base de données
+### Database schema
 
 ```
 users
   id, firstname, lastname, email, password, role
 
 conversations
-  id, user_id → users, status (active/inactive), last_activity, created_at
+  id, user_id (foreign key to users), status (active/inactive), last_activity, created_at
 
 messages
-  id, conversation_id → conversations, sender (user/bot), content, intention, created_at
+  id, conversation_id (foreign key to conversations), sender (user/bot), content, intention, created_at
 ```
 
 ---
 
-## Lancer le projet en local
+## Running locally
 
-### Prérequis
+### Requirements
 - Node.js 18+
 - PostgreSQL
 
@@ -108,7 +110,7 @@ cd server
 npm install
 ```
 
-Créer un fichier `.env` :
+Create a `.env` file:
 
 ```env
 PORT=3000
@@ -126,7 +128,7 @@ npm run migrate
 npm run dev
 ```
 
-Tests (Gemini mocké, base PostgreSQL requise) :
+Tests (Gemini mocked, a PostgreSQL database is required):
 
 ```bash
 npm test
@@ -140,9 +142,9 @@ npm install
 npm run dev
 ```
 
-Par défaut le front appelle l'API de prod. En local, créer `client/.env.local` avec `VITE_API_URL=http://localhost:3000`.
+By default the frontend calls the production API. To work locally, create `client/.env.local` with `VITE_API_URL=http://localhost:3000`.
 
-### Créer le premier admin
+### Create the first admin
 
 ```bash
 curl -X POST http://localhost:3000/auth/setup \
@@ -156,34 +158,34 @@ curl -X POST http://localhost:3000/auth/setup \
   }'
 ```
 
-Sous Windows PowerShell (`curl` y est un alias d'`Invoke-WebRequest`) :
+On Windows PowerShell (where `curl` is an alias of `Invoke-WebRequest`):
 
 ```powershell
 Invoke-RestMethod -Method Post -Uri "http://localhost:3000/auth/setup" -ContentType "application/json" -Body '{"secret":"your_setup_secret","email":"admin@example.com","password":"password","firstname":"Admin","lastname":"Stella"}'
 ```
 
-Une fois un admin créé, la route répond `409` : elle ne peut plus servir.
+Once an admin exists, the route answers `409` and can no longer be used.
 
-### Déploiement Vercel
+### Deploying on Vercel
 
-Deux projets Vercel sur le même repo :
+Two Vercel projects on the same repository:
 
-- **Frontend** — Root Directory `client`, variable `VITE_API_URL` = URL du backend.
-- **Backend** — Root Directory `server`. `api/server.js` exporte le serveur HTTP (Express + Socket.io) et `vercel.json` y redirige toutes les routes. La migration est lancée au démarrage à froid. Variables : `DATABASE_URL`, `NODE_ENV=production`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `GEMINI_API_KEY`, `SETUP_SECRET`, `CORS_ORIGIN`.
+- **Frontend**: root directory `client`, variable `VITE_API_URL` set to the backend URL.
+- **Backend**: root directory `server`. `api/server.js` exports the HTTP server (Express + Socket.io) and `vercel.json` sends every route to it. The migration runs on cold start. Variables: `DATABASE_URL`, `NODE_ENV=production`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `GEMINI_API_KEY`, `SETUP_SECRET`, `CORS_ORIGIN`.
 
-Sur Vercel, une connexion WebSocket est fermée à la durée max de la fonction ; le client Socket.io se reconnecte automatiquement.
-
----
-
-## Ce que je ferais différemment
-
-- **Architecture SOLID dès le départ** — `controllers/chat.js` concentre trop de responsabilités (NLP, accès DB, logique métier). Une séparation en couches services/repositories aurait rendu le code plus maintenable.
-- **Tests dès le départ** — les tests (Jest + Supertest sur auth et chat) n'ont été ajoutés qu'après coup. Écrits pendant le développement, ils auraient évité plusieurs régressions.
-- **Multi-tenancy** — le projet est conçu pour un seul utilisateur à la fois. Une vraie architecture SaaS nécessiterait une table `organizations` et une isolation des données par tenant.
-- **Variables d'environnement typées** — pas de validation des variables au démarrage. Un schéma Zod sur le `.env` aurait évité des erreurs silencieuses en production.
+On Vercel, a WebSocket connection is closed when the function reaches its maximum duration; the Socket.io client reconnects automatically.
 
 ---
 
-## Auteur
+## What I would do differently
 
-**Précieux Fassinou** — [GitHub](https://github.com/precieuxfassinou)
+- **SOLID architecture from the start**: `controllers/chat.js` carries too many responsibilities (NLP, DB access, business logic). Splitting it into service and repository layers would have made the code easier to maintain.
+- **Tests from the start**: the tests (Jest + Supertest on auth and chat) were added afterwards. Written during development, they would have prevented several regressions.
+- **Multi-tenancy**: the project is designed for a single user at a time. A real SaaS architecture would need an `organizations` table and per-tenant data isolation.
+- **Typed environment variables**: variables are not validated at startup. A Zod schema on `.env` would have avoided silent errors in production.
+
+---
+
+## Author
+
+**Précieux Fassinou**, [GitHub](https://github.com/precieuxfassinou)
